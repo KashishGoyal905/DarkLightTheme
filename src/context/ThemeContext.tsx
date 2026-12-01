@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
 import type { currentTheme, resolvedTheme, ThemeContextType } from "../types/theme";
 
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -28,9 +28,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const resolvedTheme: resolvedTheme = currentTheme === 'system' ? systemTheme : currentTheme;
 
-    function setTheme(theme: currentTheme) {
+    const setTheme = useCallback((theme: currentTheme) => {
         setCurrentTheme(theme);
-    }
+    }, []);
 
     // persistence
     useEffect(() => {
@@ -47,6 +47,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         document.documentElement.style.colorScheme =
             resolvedTheme;
     }, [resolvedTheme]);
+
+
+    // listen to os changes
+    useEffect(() => {
+        const mediaQuery = window.matchMedia(
+            "(prefers-color-scheme: dark)"
+        );
+
+        const handleChange = (event: MediaQueryListEvent) => {
+            setSystemTheme(event.matches ? "dark" : "light");
+        };
+
+        mediaQuery.addEventListener("change", handleChange);
+
+        return () => {
+            mediaQuery.removeEventListener("change", handleChange);
+        };
+    }, []);
 
     const value = useMemo(() => ({ currentTheme, resolvedTheme, setTheme }), [currentTheme, resolvedTheme, setTheme]);
     return <ThemeContext.Provider value={value}>
